@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice Room — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Practice Room</p>
+<h1>Small minutes, every day</h1>
+<p class="muted">Log your practice, chase your weekly goal, keep the streak alive — then warm up with the metronome and note trainer. Everything is saved on this device.</p>
+<div class="grid2">
+<div class="panel"><h2>Log practice</h2>
+<div class="field"><label for="inst">Instrument</label><select id="inst"></select></div>
+<div class="field" style="margin-top:12px"><label for="mins">Minutes practised</label><input id="mins" type="number" min="1" max="600" value="20"><span class="err" id="e-mins"></span></div>
+<div class="row" style="margin:12px 0">${[10,15,20,30,45,60].map(m=>`<button class="slot" onclick="$('#mins').value=${m}">${m} min</button>`).join('')}</div>
+<div class="field"><label for="what">What did you practise? (optional)</label><input id="what"></div>
+<button class="btn" style="margin-top:16px" onclick="logPractice()">Save practice</button>
+<h3 style="margin-top:26px">Recent sessions</h3><div id="recent"></div>
+</div>
+<div class="panel"><h2>Your week</h2>
+<div class="row" style="align-items:center;gap:24px">
+<svg class="ring" viewBox="0 0 150 150"><circle class="track" cx="75" cy="75" r="62"></circle><circle class="prog" id="ring" cx="75" cy="75" r="62"></circle>
+<text x="75" y="72" text-anchor="middle" font-size="26" font-weight="700" fill="currentColor" id="ring-pct">0%</text>
+<text x="75" y="94" text-anchor="middle" font-size="12" fill="currentColor">of weekly goal</text></svg>
+<div><p><strong id="week-total">0</strong> minutes this week</p>
+<p>🔥 <strong id="streak">0</strong>-day practice streak</p>
+<p class="muted" id="goal-label"></p>
+<div class="field"><label for="goal">Weekly goal (minutes)</label><div class="row"><input id="goal" type="number" min="30" max="3000" step="10" style="flex:1"><button class="btn ghost" onclick="saveGoal()">Set goal</button></div></div>
+</div></div>
+<h3 style="margin-top:20px">Last 7 days</h3><div id="week-bars"></div>
+<h3 style="margin-top:20px">By instrument (all time)</h3><div id="by-inst"></div>
+</div></div>
+<div class="grid2" style="margin-top:22px">
+<div class="panel" style="text-align:center"><h2>Metronome</h2>
+<div class="beat-dot" id="dot"></div>
+<p><strong style="font-size:2rem" id="bpm-label">80</strong> BPM · <span id="tempo-name">Andante</span></p>
+<input type="range" id="bpm" min="40" max="208" value="80" oninput="setBpm(this.value)">
+<div class="row" style="justify-content:center;margin-top:10px">
+<button class="btn ghost small" onclick="nudge(-5)">−5</button><button class="btn ghost small" onclick="nudge(-1)">−1</button>
+<button class="btn" id="metro-btn" onclick="toggleMetro()">Start</button>
+<button class="btn ghost small" onclick="nudge(1)">+1</button><button class="btn ghost small" onclick="nudge(5)">+5</button>
+<button class="btn plum small" onclick="tapTempo()">Tap tempo</button></div>
+<div class="field" style="max-width:220px;margin:14px auto 0"><label for="beats">Beats per bar</label>
+<select id="beats"><option value="2">2 (march)</option><option value="3">3 (waltz / keherwa feel)</option><option value="4" selected>4 (common time)</option><option value="6">6 (dadra feel)</option></select></div>
+<p class="muted">First beat of each bar sounds higher. Sound is generated live with WebAudio.</p></div>
+<div class="panel"><h2>Note trainer</h2>
+<p class="muted">Hear a note, name it. Ten rounds, instant feedback — great ear training between lessons.</p>
+<p>Round <strong id="quiz-round">–</strong> · Score <strong id="quiz-score">0</strong></p>
+<div class="row"><button class="btn" id="quiz-start" onclick="startQuiz()">Start quiz</button>
+<button class="btn ghost" id="quiz-replay" onclick="playNote()" disabled>▶ Hear it again</button></div>
+<div class="row" id="quiz-opts" style="margin-top:16px"></div>
+<p id="quiz-msg" style="min-height:1.6em;font-weight:700"></p>
+<p class="muted" id="quiz-best"></p>
+</div></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+$('#inst').innerHTML=PROGRAMS.map(p=>`<option>${p.name}</option>`).join('');
+const dayKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function logPractice(){
+  const mins=Number($('#mins').value);
+  if(!mins||mins<1||mins>600){$('#e-mins').textContent='Enter minutes between 1 and 600.';return}
+  $('#e-mins').textContent='';
+  const all=store.get('practice',[]);
+  all.push({inst:$('#inst').value,mins,what:$('#what').value.trim(),at:new Date().toISOString()});
+  store.set('practice',all);$('#what').value='';
+  toast(mins+' minutes of '+$('#inst').value+' logged ♪');renderPractice();
+}
+function saveGoal(){const g=Number($('#goal').value);if(!g||g<30||g>3000){toast('Goal must be 30–3000 minutes');return}store.set('weeklyGoal',g);toast('Weekly goal set to '+g+' minutes');renderPractice()}
+function renderPractice(){
+  const all=store.get('practice',[]),goal=store.get('weeklyGoal',210);
+  $('#goal').value=goal;
+  const now=new Date();const monday=new Date(now);const dow=(now.getDay()+6)%7;monday.setDate(now.getDate()-dow);monday.setHours(0,0,0,0);
+  const week=all.filter(p=>new Date(p.at)>=monday);
+  const weekTotal=week.reduce((s,p)=>s+p.mins,0);
+  const pct=Math.min(100,Math.round(weekTotal/goal*100));
+  const C=2*Math.PI*62;const ring=$('#ring');
+  ring.style.strokeDasharray=C;ring.style.strokeDashoffset=C*(1-pct/100);
+  $('#ring-pct').textContent=pct+'%';$('#week-total').textContent=weekTotal;
+  $('#goal-label').textContent=pct>=100?'Weekly goal reached — bravo! 🎉':(goal-weekTotal)+' minutes to reach your '+goal+'-minute goal.';
+  const days=new Set(all.map(p=>dayKey(p.at)));let streak=0;const cur=new Date();
+  if(!days.has(dayKey(cur)))cur.setDate(cur.getDate()-1);
+  while(days.has(dayKey(cur))){streak++;cur.setDate(cur.getDate()-1)}
+  $('#streak').textContent=streak;
+  const names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];let bars='';
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(now.getDate()-i);const k=dayKey(d);
+    const total=all.filter(p=>dayKey(p.at)===k).reduce((s,p)=>s+p.mins,0);
+    bars+=`<div class="row" style="margin:7px 0"><span style="width:86px">${i===0?'Today':names[d.getDay()]}</span><div class="bar" style="flex:1"><i style="width:${Math.min(100,total/60*100)}%"></i></div><span style="width:70px;text-align:right">${total} min</span></div>`}
+  $('#week-bars').innerHTML=bars;
+  const byInst={};all.forEach(p=>byInst[p.inst]=(byInst[p.inst]||0)+p.mins);
+  const entries=Object.entries(byInst).sort((a,b)=>b[1]-a[1]);
+  $('#by-inst').innerHTML=entries.length?entries.map(([k,v])=>`<div class="row" style="margin:6px 0"><span class="badge">${esc(k)}</span><span class="spacer"></span><strong>${v} min</strong></div>`).join(''):'<p class="muted">No practice logged yet — your first session starts the streak.</p>';
+  const recent=[...all].reverse().slice(0,6);
+  $('#recent').innerHTML=recent.length?'<table><tr><th>When</th><th>Instrument</th><th>Minutes</th><th>Focus</th></tr>'+recent.map(p=>`<tr><td>${new Date(p.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</td><td>${esc(p.inst)}</td><td>${p.mins}</td><td>${esc(p.what||'—')}</td></tr>`).join('')+'</table>':'<p class="muted">Nothing logged yet today.</p>';
+  const best=store.get('quizBest',null);
+  $('#quiz-best').textContent=best!==null?'Your best note-trainer score: '+best+' / 10':'';
+}
+renderPractice();
+/* metronome */
+let audioCtx=null,metroTimer=null,beatCount=0,bpm=80,taps=[];
+function tempoName(b){return b<60?'Largo':b<76?'Adagio':b<108?'Andante':b<120?'Moderato':b<156?'Allegro':b<176?'Vivace':'Presto'}
+function setBpm(v){bpm=Math.max(40,Math.min(208,Number(v)));$('#bpm').value=bpm;$('#bpm-label').textContent=bpm;$('#tempo-name').textContent=tempoName(bpm);
+  if(metroTimer){clearInterval(metroTimer);metroTimer=setInterval(tick,60000/bpm)}}
+function nudge(d){setBpm(bpm+d)}
+function beep(freq){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.type='sine';
+  g.gain.setValueAtTime(.35,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+.09);
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+.1)}
+function tick(){const perBar=Number($('#beats').value);const accent=beatCount%perBar===0;beep(accent?1568:1046);
+  const dot=$('#dot');dot.classList.add('hit');setTimeout(()=>dot.classList.remove('hit'),90);beatCount++}
+function toggleMetro(){if(metroTimer){clearInterval(metroTimer);metroTimer=null;$('#metro-btn').textContent='Start';toast('Metronome stopped')}
+  else{beatCount=0;tick();metroTimer=setInterval(tick,60000/bpm);$('#metro-btn').textContent='Stop';toast('Metronome at '+bpm+' BPM')}}
+function tapTempo(){const now=performance.now();taps=taps.filter(t=>now-t<2500);taps.push(now);
+  if(taps.length>=3){const avg=(taps[taps.length-1]-taps[0])/(taps.length-1);setBpm(Math.round(60000/avg));toast('Tap tempo: '+bpm+' BPM')}
+  else toast('Keep tapping… ('+taps.length+')')}
+/* note trainer */
+const NOTES=[['C',261.63],['D',293.66],['E',329.63],['F',349.23],['G',392.00],['A',440.00],['B',493.88],['C′',523.25]];
+let quiz=null;
+function startQuiz(){quiz={round:0,score:0,answer:null};$('#quiz-score').textContent='0';$('#quiz-start').textContent='Restart quiz';nextRound()}
+function nextRound(){if(!quiz)return;quiz.round++;
+  if(quiz.round>10){$('#quiz-round').textContent='done';$('#quiz-opts').innerHTML='';$('#quiz-replay').disabled=true;
+    const best=store.get('quizBest',0);if(quiz.score>best)store.set('quizBest',quiz.score);
+    $('#quiz-msg').textContent='Quiz complete — you scored '+quiz.score+' / 10. '+(quiz.score>=8?'Excellent ear!':quiz.score>=5?'Good listening — keep going.':'Practice makes perfect — try again.');
+    toast('Note trainer: '+quiz.score+' / 10');renderPractice();return}
+  $('#quiz-round').textContent=quiz.round+' / 10';$('#quiz-msg').textContent='';
+  quiz.answer=NOTES[Math.floor(Math.random()*NOTES.length)];
+  const opts=[quiz.answer];while(opts.length<4){const n=NOTES[Math.floor(Math.random()*NOTES.length)];if(!opts.includes(n))opts.push(n)}
+  opts.sort(()=>Math.random()-.5);
+  $('#quiz-opts').innerHTML=opts.map(n=>`<button class="slot" style="font-size:1.15rem;padding:12px 22px" onclick="answerNote('${n[0]}',this)">${n[0]}</button>`).join('');
+  $('#quiz-replay').disabled=false;setTimeout(playNote,250)}
+function playNote(){if(!quiz||!quiz.answer)return;if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=quiz.answer[1];o.type='triangle';
+  g.gain.setValueAtTime(.4,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+1.1);
+  o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+1.15)}
+function answerNote(name,btn){if(!quiz)return;const right=name===quiz.answer[0];
+  $$('#quiz-opts .slot').forEach(b=>b.disabled=true);
+  btn.style.background=right?'var(--ok)':'var(--bad)';btn.style.color='#fff';
+  if(right){quiz.score++;$('#quiz-score').textContent=quiz.score;$('#quiz-msg').textContent='Correct — that was '+name+'. ♪'}
+  else $('#quiz-msg').textContent='That was '+quiz.answer[0]+'. Listen once more in your head…';
+  setTimeout(nextRound,1300)}
+</script></body></html>

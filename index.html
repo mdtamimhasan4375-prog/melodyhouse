@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MelodyHouse — Music School in Dhaka | Piano, Guitar, Vocals & More</title>
+<meta name="description" content="MelodyHouse music school in Dhanmondi, Dhaka: piano, guitar, violin, Rabindra Sangeet, tabla and more for ages 4+. Free trial lesson.">
+<link rel="stylesheet" href="style.css"></head><body>
+<section class="hero"><img class="bg" src="images/hero.jpg" alt="Grand piano at MelodyHouse">
+<div class="wrap"><p class="eyebrow">Dhanmondi · Dhaka · Est. 2016</p>
+<h1>Where Dhaka learns<br>to make music.</h1>
+<p class="lead">Piano, guitar, violin, Rabindra Sangeet, tabla and more — patient teachers, small classes and a recital stage every term. Children from age 4, adults of every age, and your first lesson is free.</p>
+<div class="eq" aria-hidden="true"><i style="height:14px"></i><i style="height:26px;animation-delay:.1s"></i><i style="height:34px;animation-delay:.2s"></i><i style="height:20px;animation-delay:.3s"></i><i style="height:30px;animation-delay:.4s"></i><i style="height:16px;animation-delay:.5s"></i><i style="height:28px;animation-delay:.6s"></i></div>
+<div class="row"><a class="btn" href="trial.html">Book a free trial lesson</a><a class="btn ghost" style="color:#fff!important;border-color:rgba(255,255,255,.6)" href="lessons.html">Explore lessons</a></div>
+<div class="stats"><div><b>2,400+</b>students taught</div><div><b>12</b>programs</div><div><b>4.9 ★</b>average rating</div><div><b>180+</b>recital performances</div></div>
+</div></section>
+<section class="section staff"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Start here</p><h2>Popular programs</h2>
+<p class="muted">Instruments, ages and lesson length up front — tuition is visible on every card, no surprises.</p>
+<div class="grid" id="popular"></div>
+<p style="margin-top:22px"><a class="btn plum" href="lessons.html">See all 12 programs</a></p>
+</div></section>
+<section class="section" style="background:var(--paper)"><div class="wrap grid2">
+<div><p class="eyebrow" style="color:var(--gold)">How it works</p><h2>From first note to first recital</h2>
+<div class="panel" style="margin-bottom:14px"><h3>1 · Free trial lesson</h3><p class="muted">Meet your teacher, try the instrument and get an honest level assessment — 45 minutes, no payment, no obligation.</p></div>
+<div class="panel" style="margin-bottom:14px"><h3>2 · Weekly lessons, your pace</h3><p class="muted">One-to-one or small-group lessons in our Dhanmondi studios or live online, with practice goals in your dashboard.</p></div>
+<div class="panel"><h3>3 · Perform every term</h3><p class="muted">Term recitals in our concert hall, ABRSM/Trinity exam coaching and masterclasses with performing artists.</p></div></div>
+<div><img src="images/piano.jpg" alt="Student hands on piano keys during a lesson" style="width:100%;height:100%;min-height:340px;object-fit:cover;border-radius:18px;box-shadow:var(--shadow)"></div>
+</div></section>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Meet the faculty</p><h2>Teachers who perform, too</h2>
+<div class="grid" id="teachers-home"></div>
+<p style="margin-top:22px"><a class="btn plum" href="teachers.html">Meet all 8 teachers</a></p>
+</div></section>
+<section class="section" style="background:var(--paper)"><div class="wrap">
+<h2>What families say</h2><div class="grid" id="reviews"></div>
+<div class="panel" style="margin-top:26px;text-align:center"><h3>Not sure which instrument fits?</h3>
+<p class="muted">Book a free trial and we will help your child try piano, ukulele and Kids Music in one visit.</p>
+<a class="btn" href="trial.html">Claim a free trial</a></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+$('#popular').innerHTML=['piano','vocals','guitar','kids'].map(id=>programCard(PROGRAMS.find(p=>p.id===id))).join('');
+$('#teachers-home').innerHTML=TEACHERS.slice(0,4).map(t=>`<article class="card"><div class="body">
+<div class="row"><span class="avatar">${initials(t.name)}</span><div><h3 style="margin:0">${t.name}</h3><span class="badge">${t.inst}</span></div></div>
+<p class="muted">${t.bio}</p><div class="meta"><span>★ ${t.rating} (${t.reviews})</span><span>${t.exp} years teaching</span></div>
+<div class="row" style="margin-top:auto"><a class="btn small" href="trial.html?teacher=${t.id}">Book trial with ${t.name.split(' ')[0]}</a></div></div></article>`).join('');
+const REVIEWS=[['Nusrat Jahan','Parent · Piano, age 8','My daughter ran to the piano every morning after month two. The term recital made her so proud — and the teachers update us after every lesson.'],
+['Arifur Rahman','Adult student · Guitar','I started at 34 with zero experience. Rahim sir had me playing full Bangla songs in eight weeks, chords and all.'],
+['Sharmin Akter','Parent · Kids Music','The 30-minute Kids Music class is perfectly sized for my 5-year-old. Singing, rhythm games, and she now hums in tune at home.']];
+$('#reviews').innerHTML=REVIEWS.map(r=>`<article class="card"><div class="body"><span class="gold" style="font-size:1.1rem">★★★★★</span><p>“${r[2]}”</p><p class="muted" style="margin-top:auto"><strong>${r[0]}</strong><br>${r[1]}</p></div></article>`).join('');
+</script></body></html>

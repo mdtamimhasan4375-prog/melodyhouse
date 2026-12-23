@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAQ — MelodyHouse Music School</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap" style="max-width:860px">
+<p class="eyebrow" style="color:var(--gold)">Questions</p>
+<h1>Frequently asked questions</h1>
+<div class="toolbar"><div class="field"><label for="q">Search questions</label><input id="q" type="search" oninput="filterFaq()"></div></div>
+<div id="faq-list"></div>
+<p class="muted" id="faq-empty" style="display:none">No question matches that search — <a href="contact.html">ask the front desk</a> and we will answer within one working day.</p>
+<div class="panel" style="margin-top:26px;text-align:center"><h3>Still deciding?</h3>
+<p class="muted">The trial lesson is free, instruments are provided, and there is no obligation to enrol.</p>
+<a class="btn" href="trial.html">Book a free trial</a></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+const FAQS=[
+['What age can my child start?','Kids Music starts at age 4 with 30-minute singing and rhythm classes. Piano and ukulele start at 5, violin, vocals, harmonium and keyboard at 6, guitar and tabla at 7, and drums and bansuri at 8. Adults can start any program at any age — our oldest current student is 71.'],
+['Is the trial lesson really free?','Yes — a full 45-minute lesson (30 minutes for Kids Music and ukulele) with a regular teacher, including a level assessment and honest advice on the right instrument. No card, no obligation. Book it on the trial page and we confirm by phone within one working day.'],
+['Do we need our own instrument at home?','Not to start. Studio lessons use our instruments, and we lend practice keyboards and ukuleles for the first month. For daily practice, a home instrument matters from month two — we will advise on reliable models in every budget and never sell instruments ourselves.'],
+['How much is tuition?','Group Starter is ৳2,800/month, one-to-one Classic is ৳4,500/month, and Virtuoso (eight 60-minute lessons) is ৳7,800/month. Term billing saves 10%, siblings save 15% on the second enrolment, and promo code MELODY10 takes 10% off a first payment. Program pages show per-instrument tuition too.'],
+['Can lessons be online?','Piano, guitar, vocals, harmonium, keyboard, ukulele, bansuri and theory are available live online. Violin, tabla, drums and Kids Music are studio-only, because hands-on correction matters most there. Online students join the same recitals.'],
+['What if we miss a lesson?','Reschedule free of charge up to 12 hours before the lesson (Classic and Virtuoso) from your dashboard or by phone. Illness on the day: tell us before the lesson and we will arrange a make-up within the same month where slots allow.'],
+['Do students perform?','Every term ends with a recital in our 120-seat concert hall — free for families. Kids Music has its own showcase, and senior students perform in the Rabindra Sangeet Evening and masterclasses. Performing is encouraged, never forced.'],
+['Do you prepare students for exams?','Yes — ABRSM and Trinity grades for piano, violin, guitar, keyboard and theory, with mock exams before entry. We only enter students when they are ready to pass comfortably; grades should celebrate progress, not create fear.'],
+['How do we pay?','bKash or Nagad to our merchant number 01712-345678, or debit/credit card on the tuition page. Receipts appear instantly in your dashboard. Term and monthly billing are both available, and you can pause for exams or travel with two weeks\u2019 notice.'],
+['Where are you, and is parking available?','House 14, Road 5, Dhanmondi, Dhaka 1205 — five minutes from Dhanmondi Lake. Limited parking is available in front of the school; rickshaws and ride-shares stop at the gate. We are open Saturday–Thursday, 9 AM to 9 PM.']];
+function filterFaq(){
+  const q=$('#q').value.trim().toLowerCase();
+  const list=FAQS.filter(f=>!q||(f[0]+' '+f[1]).toLowerCase().includes(q));
+  $('#faq-list').innerHTML=list.map(f=>`<details><summary>${f[0]}</summary><p class="muted">${f[1]}</p></details>`).join('');
+  $('#faq-empty').style.display=list.length?'none':'block';
+}
+filterFaq();
+</script></body></html>

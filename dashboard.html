@@ -1,0 +1,70 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Dashboard — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Student & parent portal</p>
+<h1 id="hello">My dashboard</h1>
+<div class="grid" id="summary-cards" style="margin-bottom:24px"></div>
+<div class="grid2">
+<div class="panel"><h2>Trial & lesson bookings</h2><div id="bookings"></div></div>
+<div class="panel"><h2>Payments & enrolments</h2><div id="payments"></div></div>
+<div class="panel"><h2>Practice summary</h2><div id="practice"></div>
+<p style="margin-top:14px"><a class="btn small" href="practice.html">Open Practice Room</a></p></div>
+<div class="panel"><h2>Favourite programs</h2><div id="favs"></div>
+<h2 style="margin-top:24px">Event RSVPs</h2><div id="rsvps"></div></div>
+</div>
+<div class="panel" style="margin-top:24px"><h2>Profile</h2>
+<form id="profile-form"><div class="grid2">
+<div class="field"><label for="p-name">Full name</label><input id="p-name"><span class="err" id="e-name"></span></div>
+<div class="field"><label for="p-phone">Mobile number</label><input id="p-phone" type="tel"><span class="err" id="e-phone"></span></div>
+<div class="field"><label for="p-email">Email (login)</label><input id="p-email" disabled></div>
+<div class="field"><label for="p-role">I am a</label><select id="p-role"><option>Student</option><option>Parent</option><option>Adult learner</option></select></div>
+</div>
+<div class="row" style="margin-top:16px"><button class="btn" type="submit">Save profile</button>
+<button class="btn ghost" type="button" onclick="logout()">Log out</button></div></form></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+if(requireLogin()){
+const u=currentUser();
+$('#hello').textContent='Welcome, '+u.name.split(' ')[0]+' ♪';
+const bookings=store.get('bookings',[]),payments=store.get('payments',[]),practice=store.get('practice',[]),
+favs=store.get('favPrograms',[]),rsvps=store.get('rsvps',[]);
+const weekAgo=Date.now()-7*864e5;
+const weekMins=practice.filter(p=>new Date(p.at)>=weekAgo).reduce((s,p)=>s+p.mins,0);
+const totalMins=practice.reduce((s,p)=>s+p.mins,0);
+$('#summary-cards').innerHTML=[
+['Trial bookings',bookings.length,'trial.html','Book another trial'],
+['Enrolments paid',payments.length,'pricing.html','View tuition plans'],
+['Practice this week',weekMins+' min','practice.html','Log practice'],
+['Event RSVPs',rsvps.length,'events.html','See events']
+].map(c=>`<article class="card"><div class="body"><span class="badge">${c[0]}</span><span class="price" style="font-size:2rem">${c[1]}</span><a href="${c[2]}">${c[3]} →</a></div></article>`).join('');
+$('#bookings').innerHTML=bookings.length?'<table><tr><th>Program</th><th>Teacher</th><th>When</th><th>Status</th><th></th></tr>'+
+[...bookings].reverse().map(b=>`<tr><td><strong>${esc(b.program)}</strong><br><span class="muted">${b.id} · ${esc(b.student)}</span></td><td>${esc(b.teacher)}</td>
+<td>${new Date(b.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}<br>${esc(b.slot)}</td><td><span class="badge">${esc(b.status)}</span></td>
+<td><button class="btn small ghost" onclick="cancelBooking('${b.id}')">Cancel</button></td></tr>`).join('')+'</table>'
+:'<p class="muted">No bookings yet. Your first trial lesson is free.</p><a class="btn small" href="trial.html">Book a free trial</a>';
+$('#payments').innerHTML=payments.length?'<table><tr><th>Plan</th><th>Program</th><th>Amount</th><th>Receipt</th></tr>'+
+[...payments].reverse().map(p=>`<tr><td><strong>${esc(p.plan)}</strong> (${esc(p.billing)})<br><span class="muted">${esc(p.student)}</span></td><td>${esc(p.program)}</td>
+<td>${taka(p.amount)}<br><span class="muted">${esc(p.ref)}</span></td><td>${p.id}<br><span class="badge">${esc(p.status)}</span></td></tr>`).join('')+'</table>'
+:'<p class="muted">No payments yet. Tuition starts after your free trial.</p><a class="btn small" href="pricing.html">See tuition plans</a>';
+const byInst={};practice.forEach(p=>byInst[p.inst]=(byInst[p.inst]||0)+p.mins);
+$('#practice').innerHTML=`<p><strong>${weekMins} minutes</strong> in the last 7 days · <strong>${totalMins} minutes</strong> all time · weekly goal ${store.get('weeklyGoal',210)} minutes.</p>`+
+(Object.keys(byInst).length?Object.entries(byInst).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="row" style="margin:6px 0"><span class="badge">${esc(k)}</span><span class="spacer"></span><strong>${v} min</strong></div>`).join(''):'<p class="muted">Log your first session in the Practice Room.</p>');
+$('#favs').innerHTML=favs.length?favs.map(id=>{const p=PROGRAMS.find(x=>x.id===id);return p?`<div class="row" style="margin:8px 0"><strong>${p.name}</strong><span class="muted">${p.ages} · ${taka(p.fee)}/month</span><span class="spacer"></span><a class="btn small" href="trial.html?program=${p.id}">Free trial</a><button class="btn small ghost" onclick="toggleFavProgram('${p.id}');location.reload()">Remove</button></div>`:''}).join('')
+:'<p class="muted">Tap ♥ on any program to save it here.</p><a class="btn small" href="lessons.html">Browse programs</a>';
+$('#rsvps').innerHTML=rsvps.length?rsvps.map(r=>`<div class="row" style="margin:8px 0"><div><strong>${esc(r.title)}</strong><br><span class="muted">${new Date(r.date+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'long'})} · ${esc(r.time)} · ${r.seats} seat(s)</span></div><span class="spacer"></span><a class="btn small ghost" href="events.html">Manage</a></div>`).join('')
+:'<p class="muted">No RSVPs yet — recitals are free for families.</p><a class="btn small" href="events.html">See events</a>';
+$('#p-name').value=u.name;$('#p-phone').value=u.phone||'';$('#p-email').value=u.email;$('#p-role').value=u.role||'Student';
+$('#profile-form').addEventListener('submit',e=>{e.preventDefault();
+  const name=$('#p-name').value.trim(),phone=$('#p-phone').value.trim();
+  $('#e-name').textContent=name.length<3?'Enter your full name.':'';
+  $('#e-phone').textContent=(!phone||/^(\+?880|0)1[3-9]\d{8}$/.test(phone.replace(/[\s-]/g,'')))?'':'Enter a valid Bangladeshi mobile number.';
+  if(name.length<3||$('#e-phone').textContent)return;
+  const all=users();const me=all.find(x=>x.email===u.email);
+  me.name=name;me.phone=phone;me.role=$('#p-role').value;store.set('users',all);
+  toast('Profile saved ♪');setTimeout(()=>location.reload(),600);
+});
+}
+function cancelBooking(id){if(!confirm('Cancel this trial booking?'))return;
+  store.set('bookings',store.get('bookings',[]).filter(b=>b.id!==id));toast('Booking cancelled');setTimeout(()=>location.reload(),500)}
+</script></body></html>

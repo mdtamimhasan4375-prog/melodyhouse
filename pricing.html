@@ -1,0 +1,108 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tuition Plans — MelodyHouse Music School</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Tuition</p>
+<h1>Honest tuition, visible up front</h1>
+<p class="muted">Every plan starts with a free trial. Term billing (3 months) saves 10%. Siblings get 15% off the second enrolment — ask at the front desk. Use promo code <strong>MELODY10</strong> for 10% off your first payment.</p>
+<div class="row" style="justify-content:center;margin:24px 0"><div class="toggle">
+<button id="t-monthly" class="on" onclick="setBilling('monthly')">Monthly</button>
+<button id="t-term" onclick="setBilling('term')">Term · 3 months · save 10%</button></div></div>
+<div class="grid" id="plans"></div>
+<div class="panel" id="checkout" style="margin-top:34px;display:none">
+<h2>Checkout</h2><p id="summary" class="muted"></p>
+<div class="grid2">
+<div>
+<div class="field"><label for="promo">Promo code</label><div class="row"><input id="promo" style="flex:1"><button class="btn ghost" type="button" onclick="applyPromo()">Apply</button></div><span class="err" id="e-promo"></span></div>
+<div class="field" style="margin-top:12px"><label for="student-name">Student name</label><input id="student-name"><span class="err" id="e-student"></span></div>
+<div class="field" style="margin-top:12px"><label for="program-sel">Program</label><select id="program-sel"></select></div>
+</div>
+<div>
+<div class="field"><label for="method">Payment method</label><select id="method" onchange="methodUI()"><option value="bkash">bKash</option><option value="nagad">Nagad</option><option value="card">Debit / credit card</option></select></div>
+<div id="m-mobile">
+<div class="field" style="margin-top:12px"><label for="wallet">Your bKash / Nagad number</label><input id="wallet" type="tel"><span class="err" id="e-wallet"></span></div>
+<div class="field" style="margin-top:12px"><label for="trxid">Transaction ID (TrxID) after sending</label><input id="trxid"><span class="err" id="e-trxid"></span></div>
+<p class="muted">Send the total to our merchant number <strong>01712-345678</strong>, then enter the TrxID from your confirmation SMS.</p>
+</div>
+<div id="m-card" style="display:none">
+<div class="field" style="margin-top:12px"><label for="card-num">Card number</label><input id="card-num" inputmode="numeric" autocomplete="cc-number"><span class="err" id="e-card"></span></div>
+<div class="grid2">
+<div class="field"><label for="card-exp">Expiry (MM/YY)</label><input id="card-exp"><span class="err" id="e-exp"></span></div>
+<div class="field"><label for="card-cvc">CVC</label><input id="card-cvc" inputmode="numeric"><span class="err" id="e-cvc"></span></div>
+</div><p class="muted">Card details are validated in your browser only and are never stored.</p></div>
+</div></div>
+<table style="margin-top:16px"><tr><td id="row-plan">Plan</td><td style="text-align:right" id="row-amount"></td></tr>
+<tr id="row-discount" style="display:none"><td>Promo MELODY10 (−10%)</td><td style="text-align:right" id="row-discount-amt"></td></tr>
+<tr><th>Total due</th><th style="text-align:right" id="row-total"></th></tr></table>
+<div class="row" style="margin-top:16px"><button class="btn" onclick="pay()">Pay & enrol</button><button class="btn ghost" onclick="$('#checkout').style.display='none'">Cancel</button></div>
+</div>
+<div class="panel" style="margin-top:30px"><h3>Every plan includes</h3>
+<div class="grid2"><ul><li>Free trial lesson before you pay anything</li><li>Instruments provided in studio lessons</li><li>Practice Room with metronome & note trainer</li></ul>
+<ul><li>Term recital in our concert hall</li><li>Progress report for parents every term</li><li>Pause for exams or travel with 2 weeks\u2019 notice</li></ul></div></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+let billing='monthly',chosen=null,promoOff=0;
+$('#program-sel').innerHTML=PROGRAMS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+const u=currentUser();if(u)$('#student-name').value=u.name;
+function setBilling(b){billing=b;$('#t-monthly').classList.toggle('on',b==='monthly');$('#t-term').classList.toggle('on',b==='term');renderPlans();if(chosen)updateSummary()}
+function renderPlans(){
+  $('#plans').innerHTML=PLANS.map(p=>{const price=billing==='monthly'?p.monthly:p.term;
+  return `<article class="card plan ${p.pop?'pop':''}"><div class="body">
+  ${p.pop?'<span class="badge">Most popular</span>':''}
+  <h3>${p.name}</h3><span class="price">${taka(price)}<small>/${billing==='monthly'?'month':'term (3 months)'}</small></span>
+  ${billing==='term'?`<p class="muted">Works out to ${taka(Math.round(price/3))}/month</p>`:''}
+  <ul>${p.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
+  <button class="btn ${p.pop?'':'plum'}" style="margin-top:auto" onclick="choose('${p.id}')">Choose ${p.name}</button>
+  </div></article>`}).join('');
+}
+function choose(id){chosen=PLANS.find(p=>p.id===id);$('#checkout').style.display='block';updateSummary();$('#checkout').scrollIntoView({behavior:'smooth'});toast(chosen.name+' plan selected')}
+function totals(){const base=billing==='monthly'?chosen.monthly:chosen.term;const off=Math.round(base*promoOff);return{base,off,total:base-off}}
+function updateSummary(){if(!chosen)return;const t=totals();
+  $('#summary').textContent=`${chosen.name} plan · ${billing==='monthly'?'monthly billing':'term billing (3 months)'}`;
+  $('#row-plan').textContent=chosen.name+' plan ('+(billing==='monthly'?'1 month':'3 months')+')';
+  $('#row-amount').textContent=taka(t.base);
+  $('#row-discount').style.display=t.off?'table-row':'none';
+  $('#row-discount-amt').textContent='−'+taka(t.off);
+  $('#row-total').textContent=taka(t.total);
+}
+function applyPromo(){const code=$('#promo').value.trim().toUpperCase();
+  if(code==='MELODY10'){promoOff=.10;$('#e-promo').textContent='';toast('MELODY10 applied — 10% off')}
+  else{promoOff=0;$('#e-promo').textContent='That code is not recognised. Try MELODY10.'}
+  updateSummary()}
+function methodUI(){const m=$('#method').value;$('#m-mobile').style.display=m==='card'?'none':'block';$('#m-card').style.display=m==='card'?'block':'none'}
+function luhn(num){let s=0,alt=false;for(let i=num.length-1;i>=0;i--){let d=+num[i];if(alt){d*=2;if(d>9)d-=9}s+=d;alt=!alt}return num.length>=13&&s%10===0}
+function pay(){
+  if(!chosen){toast('Choose a plan first');return}
+  let ok=true;const set=(id,msg)=>{$('#e-'+id).textContent=msg;if(msg)ok=false};
+  set('student',$('#student-name').value.trim().length<3?'Enter the student name.':'');
+  const m=$('#method').value;let ref='';
+  if(m==='card'){
+    const num=$('#card-num').value.replace(/[\s-]/g,'');
+    set('card',luhn(num)?'':'Enter a valid card number.');
+    const exp=$('#card-exp').value.trim();const mm=exp.match(/^(\d{2})\/(\d{2})$/);
+    let expOk=false;if(mm){const mo=+mm[1],yr=2000+ +mm[2];const now=new Date();expOk=mo>=1&&mo<=12&&(yr>now.getFullYear()||(yr===now.getFullYear()&&mo>=now.getMonth()+1))}
+    set('exp',expOk?'':'Enter a future expiry as MM/YY.');
+    set('cvc',/^\d{3,4}$/.test($('#card-cvc').value.trim())?'':'Enter the 3-digit CVC.');
+    ref='Card •••• '+num.slice(-4);
+  }else{
+    const w=$('#wallet').value.replace(/[\s-]/g,'');
+    set('wallet',/^(\+?880|0)1[3-9]\d{8}$/.test(w)?'':'Enter a valid 01XXXXXXXXX number.');
+    const trx=$('#trxid').value.trim().toUpperCase();
+    set('trxid',/^[A-Z0-9]{8,12}$/.test(trx)?'':'Enter the TrxID from your confirmation SMS (8–12 characters).');
+    ref=(m==='bkash'?'bKash':'Nagad')+' TrxID '+trx;
+  }
+  if(!ok){toast('Please fix the highlighted fields');return}
+  const t=totals();const prog=PROGRAMS.find(p=>p.id===$('#program-sel').value);
+  const payment={id:'PAY-'+Date.now().toString(36).toUpperCase(),plan:chosen.name,billing,program:prog.name,student:$('#student-name').value.trim(),amount:t.total,discount:t.off,method:m,ref,status:'Paid',date:new Date().toISOString()};
+  const all=store.get('payments',[]);all.push(payment);store.set('payments',all);
+  openModal(`<p style="font-size:2.2rem;margin:0;text-align:center">♬</p><h2 style="text-align:center">Enrolment confirmed!</h2>
+  <p><strong>${esc(payment.student)}</strong> is enrolled in <strong>${prog.name}</strong> on the <strong>${chosen.name}</strong> plan (${billing}).</p>
+  <table><tr><td>Amount paid</td><td style="text-align:right"><strong>${taka(payment.amount)}</strong></td></tr>
+  <tr><td>Payment</td><td style="text-align:right">${esc(ref)}</td></tr>
+  <tr><td>Receipt</td><td style="text-align:right">${payment.id}</td></tr></table>
+  <p class="muted">A receipt and your first lesson options will be sent to your email. See everything in your dashboard.</p>
+  <div class="row" style="justify-content:center"><a class="btn" href="dashboard.html">Go to dashboard</a><button class="btn ghost" onclick="closeModal()">Stay here</button></div>`);
+  toast('Payment recorded — welcome to MelodyHouse!');
+}
+renderPlans();
+</script></body></html>

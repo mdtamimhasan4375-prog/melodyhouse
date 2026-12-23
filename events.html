@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recitals & Events — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Concert hall</p>
+<h1>Recitals, concerts & masterclasses</h1>
+<p class="muted">Music is meant to be heard. Reserve seats for family and friends — RSVPs are saved to your dashboard.</p>
+<div class="toolbar">
+<div class="field"><label for="type">Event type</label><select id="type" onchange="render()"><option value="">All events</option></select></div>
+<label class="row" style="font-weight:700"><input type="checkbox" id="mine" style="width:auto" onchange="render()"> My RSVPs only</label>
+</div>
+<div class="grid" id="grid"></div>
+<div class="panel" id="empty" style="display:none;text-align:center"><h3>Nothing here yet</h3><p class="muted">No events match — clear the filter to see the full season.</p><button class="btn" onclick="$('#type').value='';$('#mine').checked=false;render()">Show all events</button></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+$('#type').innerHTML='<option value="">All events</option>'+[...new Set(EVENTS.map(e=>e.type))].map(t=>`<option>${t}</option>`).join('');
+function rsvp(id){
+  const ev=EVENTS.find(e=>e.id===id);const all=store.get('rsvps',[]);
+  if(all.some(r=>r.eventId===id)){store.set('rsvps',all.filter(r=>r.eventId!==id));toast('RSVP cancelled for '+ev.title);render();return}
+  const u=currentUser();
+  openModal(`<h2>Reserve seats</h2><p><strong>${ev.title}</strong><br>${fmtDate(ev.date)} · ${ev.time}<br>${ev.venue}</p>
+  <div class="field"><label for="rsvp-name">Your name</label><input id="rsvp-name" value="${u?esc(u.name):''}"><span class="err" id="e-name"></span></div>
+  <div class="field" style="margin-top:10px"><label for="rsvp-seats">Seats</label><select id="rsvp-seats">${[1,2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div>
+  <p class="muted">${ev.price===0?'Entry is free for MelodyHouse families.':'Tickets '+taka(ev.price)+' per seat, payable at the door or by bKash to 01712-345678.'}</p>
+  <div class="row"><button class="btn" onclick="confirmRsvp('${id}')">Confirm RSVP</button><button class="btn ghost" onclick="closeModal()">Cancel</button></div>`);
+}
+function confirmRsvp(id){
+  const name=$('#rsvp-name').value.trim();
+  if(name.length<3){$('#e-name').textContent='Enter your name for the guest list.';return}
+  const ev=EVENTS.find(e=>e.id===id);const seats=Number($('#rsvp-seats').value);
+  const all=store.get('rsvps',[]);all.push({eventId:id,title:ev.title,date:ev.date,time:ev.time,name,seats,total:ev.price*seats,at:new Date().toISOString()});
+  store.set('rsvps',all);closeModal();toast(seats+' seat(s) reserved for '+ev.title+' ♪');render();
+}
+function fmtDate(d){return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function render(){
+  const type=$('#type').value,mine=$('#mine').checked,rsvps=store.get('rsvps',[]);
+  const list=EVENTS.filter(e=>(!type||e.type===type)&&(!mine||rsvps.some(r=>r.eventId===e.id)));
+  $('#grid').innerHTML=list.map(e=>{const r=rsvps.find(x=>x.eventId===e.id);
+  return `<article class="card"><div class="photo"><img src="${e.img}" alt="${e.title}"></div><div class="body">
+  <div class="row"><span class="badge">${e.type}</span><span class="badge plum">${e.price===0?'Free entry':taka(e.price)+' / seat'}</span></div>
+  <h3>${e.title}</h3><p class="muted">${e.desc}</p>
+  <div class="meta"><span>📅 ${fmtDate(e.date)}</span><span>🕐 ${e.time}</span><span>📍 ${e.venue}</span></div>
+  ${r?`<p class="note-box">You reserved <strong>${r.seats} seat(s)</strong> under ${esc(r.name)}${r.total?' · '+taka(r.total)+' at the door':''}.</p>`:''}
+  <div class="row" style="margin-top:auto"><button class="btn small ${r?'ghost':''}" onclick="rsvp('${e.id}')">${r?'Cancel RSVP':'RSVP — reserve seats'}</button></div>
+  </div></article>`}).join('');
+  $('#empty').style.display=list.length?'none':'block';
+}
+render();
+</script></body></html>

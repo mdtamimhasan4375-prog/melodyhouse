@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forgot password — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap" style="max-width:520px">
+<div class="panel"><p class="eyebrow" style="color:var(--gold)">Account help</p>
+<h1>Reset your password</h1>
+<p class="muted">Enter your account email and mobile number. If they match an account on this device, you can set a new password right away.</p>
+<form id="forgot-form" novalidate>
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"><span class="err" id="e-email"></span></div>
+<div class="field" style="margin-top:12px"><label for="phone">Mobile number on the account</label><input id="phone" type="tel"><span class="err" id="e-phone"></span></div>
+<div id="newpw" style="display:none">
+<div class="field" style="margin-top:12px"><label for="password">New password (8+ characters)</label><input id="password" type="password" autocomplete="new-password"><span class="err" id="e-password"></span></div>
+<div class="field" style="margin-top:12px"><label for="confirm">Confirm new password</label><input id="confirm" type="password" autocomplete="new-password"><span class="err" id="e-confirm"></span></div>
+</div>
+<button class="btn" style="width:100%;margin-top:16px" type="submit" id="submit-btn">Verify my account</button>
+</form>
+<p class="muted" style="text-align:center">Remembered it? <a href="login.html">Log in</a> · No account? <a href="signup.html">Create one</a></p>
+</div></div></section>
+<script src="app.js"></script>
+<script>
+let verified=null;
+$('#forgot-form').addEventListener('submit',async e=>{e.preventDefault();
+  const email=$('#email').value.trim().toLowerCase(),phone=$('#phone').value.replace(/[\s-]/g,'');
+  if(!verified){
+    $('#e-email').textContent=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?'':'Enter a valid email address.';
+    $('#e-phone').textContent=phone?'':'Enter your mobile number.';
+    if($('#e-email').textContent||$('#e-phone').textContent)return;
+    const u=users().find(x=>x.email===email&&(x.phone||'').replace(/[\s-]/g,'')===phone);
+    if(!u){$('#e-phone').textContent='Email and mobile number do not match an account on this device.';return}
+    verified=u;$('#newpw').style.display='block';$('#submit-btn').textContent='Set new password';
+    toast('Account verified — choose a new password');return;
+  }
+  const pw=$('#password').value,cf=$('#confirm').value;
+  $('#e-password').textContent=pw.length>=8?'':'Password must be at least 8 characters.';
+  $('#e-confirm').textContent=pw===cf?'':'Passwords do not match.';
+  if($('#e-password').textContent||$('#e-confirm').textContent)return;
+  const all=users();const me=all.find(x=>x.email===verified.email);
+  me.salt=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  me.hash=await hashPw(pw,me.salt);store.set('users',all);
+  toast('Password updated — please log in');
+  setTimeout(()=>location.href='login.html',700);
+});
+</script></body></html>

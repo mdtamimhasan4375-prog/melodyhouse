@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Teachers — MelodyHouse Music School</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap">
+<p class="eyebrow" style="color:var(--gold)">Faculty</p>
+<h1>Learn from performing artists</h1>
+<p class="muted">Every MelodyHouse teacher is background-checked, teaches a maximum of 28 students, and performs on stage themselves. Filter by instrument, open a full profile, and book a free trial slot.</p>
+<div class="toolbar">
+<div class="field" style="flex:2"><label for="q">Search teachers</label><input id="q" type="search" oninput="render()"></div>
+<div class="field"><label for="inst">Instrument</label><select id="inst" onchange="render()"><option value="">All instruments</option></select></div>
+<div class="field"><label for="sort">Sort</label><select id="sort" onchange="render()"><option value="rating">Highest rated</option><option value="exp">Most experienced</option><option value="feeAsc">Tuition: low to high</option></select></div>
+</div>
+<p class="muted" id="count"></p>
+<div class="grid" id="grid"></div>
+<div class="panel" id="empty" style="display:none;text-align:center"><h3>No teacher matches</h3><p class="muted">Try another instrument, or book a trial and we will match you personally.</p><a class="btn" href="trial.html">Book a free trial</a></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+$('#inst').innerHTML='<option value="">All instruments</option>'+[...new Set(TEACHERS.map(t=>t.inst))].map(i=>`<option>${i}</option>`).join('');
+function teacherCard(t){return `<article class="card"><div class="body">
+<div class="row"><span class="avatar">${initials(t.name)}</span><div><h3 style="margin:0">${t.name}</h3><span class="badge">${t.inst}</span></div></div>
+<p class="muted">${t.edu}</p>
+<div class="meta"><span>★ ${t.rating} (${t.reviews} reviews)</span><span>${t.exp} years teaching</span></div>
+<div class="row" style="margin-top:auto"><span class="price">${taka(t.fee)}<small>/month</small></span><span class="spacer"></span>
+<button class="btn small ghost" onclick="showTeacher('${t.id}')">Profile</button>
+<a class="btn small" href="trial.html?teacher=${t.id}">Free trial</a></div></div></article>`}
+function showTeacher(id){const t=TEACHERS.find(x=>x.id===id);if(!t)return;
+  const taken=store.get('bookings',[]).filter(b=>b.teacherId===id).map(b=>b.slot);
+  openModal(`<div class="row"><span class="avatar">${initials(t.name)}</span><div><h2 style="margin:0">${t.name}</h2><span class="badge">${t.inst}</span></div></div>
+  <p><strong>${t.edu}</strong></p><p>${t.bio}</p>
+  <div class="meta"><span>★ ${t.rating} (${t.reviews} reviews)</span><span>${t.exp} years teaching</span><span>${taka(t.fee)}/month</span></div>
+  <h3 style="margin-top:18px">Book a free trial slot</h3>
+  <div class="row">${t.slots.map(s=>taken.includes(s)
+    ?`<button class="slot taken" disabled title="Already booked">${s}</button>`
+    :`<a class="slot" style="text-decoration:none" href="trial.html?teacher=${t.id}&slot=${encodeURIComponent(s)}">${s}</a>`).join('')}</div>
+  <p class="muted">Slots shown are weekly trial times. Your exact date is confirmed on the next step.</p>
+  <button class="btn ghost" onclick="closeModal()">Close</button>`)}
+function render(){
+  const q=$('#q').value.trim().toLowerCase(),inst=$('#inst').value,sort=$('#sort').value;
+  let list=TEACHERS.filter(t=>(!q||(t.name+' '+t.inst+' '+t.edu).toLowerCase().includes(q))&&(!inst||t.inst===inst));
+  const by={rating:(a,b)=>b.rating-a.rating||b.reviews-a.reviews,exp:(a,b)=>b.exp-a.exp,feeAsc:(a,b)=>a.fee-b.fee};
+  list.sort(by[sort]);
+  $('#grid').innerHTML=list.map(teacherCard).join('');
+  $('#empty').style.display=list.length?'none':'block';
+  $('#count').textContent=list.length+' of '+TEACHERS.length+' teachers';
+}
+render();
+</script></body></html>

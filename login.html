@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log in — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap" style="max-width:520px">
+<div class="panel"><p class="eyebrow" style="color:var(--gold)">Welcome back</p>
+<h1>Log in</h1><p class="muted">Your bookings, payments and practice streak are waiting.</p>
+<form id="login-form" novalidate>
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"><span class="err" id="e-email"></span></div>
+<div class="field" style="margin-top:12px"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password"><span class="err" id="e-password"></span></div>
+<button class="btn" style="width:100%;margin-top:16px" type="submit">Log in</button>
+</form>
+<p class="muted" style="text-align:center"><a href="forgot.html">Forgot password?</a> · New to MelodyHouse? <a href="signup.html">Create an account</a></p>
+</div></div></section>
+<script src="app.js"></script>
+<script>
+if(currentUser())location.href='dashboard.html';
+$('#login-form').addEventListener('submit',async e=>{e.preventDefault();
+  const email=$('#email').value.trim().toLowerCase(),pw=$('#password').value;
+  $('#e-email').textContent=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?'':'Enter a valid email address.';
+  $('#e-password').textContent=pw?'':'Enter your password.';
+  if($('#e-email').textContent||$('#e-password').textContent)return;
+  const u=users().find(x=>x.email===email);
+  if(!u){$('#e-email').textContent='No account with this email. Create one free.';return}
+  const hash=await hashPw(pw,u.salt);
+  if(hash!==u.hash){$('#e-password').textContent='Incorrect password. Try again or reset it.';return}
+  store.set('session',email);toast('Welcome back, '+u.name.split(' ')[0]+' ♪');
+  setTimeout(()=>location.href='dashboard.html',600);
+});
+</script></body></html>

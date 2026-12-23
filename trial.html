@@ -1,0 +1,90 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a Free Trial Lesson — MelodyHouse</title><link rel="stylesheet" href="style.css"></head><body>
+<section class="section"><div class="wrap" style="max-width:860px">
+<p class="eyebrow" style="color:var(--gold)">Free · 45 minutes · No obligation</p>
+<h1>Book your free trial lesson</h1>
+<p class="muted">Choose a program, teacher, weekly slot and date. We confirm by phone within one working day.</p>
+<div class="steps"><span class="on" id="st1">1 · Program & teacher</span><span id="st2">2 · Slot & date</span><span id="st3">3 · Student details</span><span id="st4">4 · Confirmed</span></div>
+<form id="trial-form" class="panel" novalidate>
+<div class="grid2">
+<div class="field"><label for="program">Program</label><select id="program"></select><span class="err" id="e-program"></span></div>
+<div class="field"><label for="teacher">Teacher</label><select id="teacher"></select><span class="err" id="e-teacher"></span></div>
+</div>
+<div id="program-info" class="note-box" style="margin:16px 0"></div>
+<h3>Weekly slot</h3><div class="row" id="slots"></div><span class="err" id="e-slot"></span>
+<div class="grid2" style="margin-top:16px">
+<div class="field"><label for="date">Trial date</label><input id="date" type="date"><span class="err" id="e-date"></span></div>
+<div class="field"><label for="mode">Lesson mode</label><select id="mode"><option>At the Dhanmondi studio</option><option>Live online (video call)</option></select></div>
+</div>
+<h3 style="margin-top:22px">Student details</h3>
+<div class="grid2">
+<div class="field"><label for="student">Student full name</label><input id="student" autocomplete="name"><span class="err" id="e-student"></span></div>
+<div class="field"><label for="age">Student age</label><input id="age" type="number" min="3" max="90"><span class="err" id="e-age"></span></div>
+<div class="field"><label for="guardian">Parent / guardian name (for under-16s)</label><input id="guardian"><span class="err" id="e-guardian"></span></div>
+<div class="field"><label for="phone">Mobile number</label><input id="phone" type="tel" autocomplete="tel"><span class="err" id="e-phone"></span></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email"><span class="err" id="e-email"></span></div>
+<div class="field"><label for="level">Experience level</label><select id="level"><option>Complete beginner</option><option>Some experience (under 1 year)</option><option>Intermediate (1–3 years)</option><option>Advanced (3+ years / graded)</option></select></div>
+</div>
+<div class="field" style="margin-top:12px"><label for="notes">Anything we should know? (goals, favourite songs, instrument at home)</label><textarea id="notes" rows="3"></textarea></div>
+<label class="row" style="margin:14px 0"><input type="checkbox" id="agree" style="width:auto"> I agree to be contacted about this trial lesson.</label>
+<span class="err" id="e-agree"></span>
+<div class="row" style="margin-top:10px"><button class="btn" type="submit">Confirm free trial booking</button><a class="btn ghost" href="lessons.html">Browse programs first</a></div>
+</form>
+<div id="done" class="panel" style="display:none;text-align:center"></div>
+</div></section>
+<script src="app.js"></script>
+<script>
+const params=new URLSearchParams(location.search);
+let selectedSlot=params.get('slot')||'';
+$('#program').innerHTML=PROGRAMS.map(p=>`<option value="${p.id}">${p.name} — ${p.ages}, ${p.mins} min, ${taka(p.fee)}/month</option>`).join('');
+$('#teacher').innerHTML=TEACHERS.map(t=>`<option value="${t.id}">${t.name} — ${t.inst}</option>`).join('');
+if(params.get('program')&&PROGRAMS.some(p=>p.id===params.get('program')))$('#program').value=params.get('program');
+if(params.get('teacher')&&TEACHERS.some(t=>t.id===params.get('teacher')))$('#teacher').value=params.get('teacher');
+const today=new Date(),min=new Date(Date.now()+864e5),max=new Date(Date.now()+45*864e5);
+const iso=d=>d.toISOString().slice(0,10);
+$('#date').min=iso(min);$('#date').max=iso(max);$('#date').value=iso(min);
+const u=currentUser();if(u){$('#student').value=u.name;$('#email').value=u.email;if(u.phone)$('#phone').value=u.phone}
+function refreshInfo(){
+  const p=PROGRAMS.find(x=>x.id===$('#program').value),t=TEACHERS.find(x=>x.id===$('#teacher').value);
+  $('#program-info').innerHTML=`<strong>${p.name}</strong> with <strong>${t.name}</strong> (${t.inst}) · ${p.mins}-minute trial · ${p.ages} · Regular tuition ${taka(p.fee)}/month after the free trial.`;
+  const taken=store.get('bookings',[]).filter(b=>b.teacherId===t.id).map(b=>b.slot);
+  if(!t.slots.includes(selectedSlot))selectedSlot='';
+  $('#slots').innerHTML=t.slots.map(s=>taken.includes(s)
+    ?`<button type="button" class="slot taken" disabled title="Already booked">${s} · booked</button>`
+    :`<button type="button" class="slot ${s===selectedSlot?'sel':''}" onclick="pickSlot('${s}')">${s}</button>`).join('');
+  $('#st2').classList.toggle('on',!!selectedSlot);
+}
+function pickSlot(s){selectedSlot=s;$('#e-slot').textContent='';refreshInfo();toast('Slot selected: '+s)}
+$('#program').addEventListener('change',refreshInfo);
+$('#teacher').addEventListener('change',()=>{selectedSlot='';refreshInfo()});
+refreshInfo();
+function setErr(id,msg){$('#e-'+id).textContent=msg;return !msg}
+$('#trial-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  const p=PROGRAMS.find(x=>x.id===$('#program').value),t=TEACHERS.find(x=>x.id===$('#teacher').value);
+  const age=Number($('#age').value),phone=$('#phone').value.trim(),email=$('#email').value.trim();
+  let ok=true;
+  ok=setErr('slot',selectedSlot?'':'Please choose a weekly slot.')&&ok;
+  const d=$('#date').value;
+  ok=setErr('date',(!d||d<iso(min)||d>iso(max))?'Choose a date within the next 45 days (from tomorrow).':'')&&ok;
+  ok=setErr('student',$('#student').value.trim().length<3?'Enter the student\u2019s full name.':'')&&ok;
+  ok=setErr('age',(!age||age<3||age>90)?'Enter an age between 3 and 90.':(age<p.ageMin?`${p.name} starts at age ${p.ageMin}. Kids Music may be a better first step.`:'') )&&ok;
+  ok=setErr('guardian',(age<16&&$('#guardian').value.trim().length<3)?'A parent or guardian name is needed for under-16s.':'')&&ok;
+  ok=setErr('phone',/^(\+?880|0)1[3-9]\d{8}$/.test(phone.replace(/[\s-]/g,''))?'':'Enter a valid Bangladeshi mobile number (01XXXXXXXXX).')&&ok;
+  ok=setErr('email',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)?'':'Enter a valid email address.')&&ok;
+  ok=setErr('agree',$('#agree').checked?'':'Please tick the contact agreement.')&&ok;
+  $('#st3').classList.add('on');
+  if(!ok){toast('Please fix the highlighted fields');return}
+  const booking={id:'MH-'+Date.now().toString(36).toUpperCase(),programId:p.id,program:p.name,teacherId:t.id,teacher:t.name,slot:selectedSlot,date:d,mode:$('#mode').value,student:$('#student').value.trim(),age,guardian:$('#guardian').value.trim(),phone,email,level:$('#level').value,notes:$('#notes').value.trim(),status:'Trial booked',created:new Date().toISOString()};
+  const all=store.get('bookings',[]);all.push(booking);store.set('bookings',all);
+  $('#trial-form').style.display='none';$('#st4').classList.add('on');
+  const nice=new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  $('#done').style.display='block';
+  $('#done').innerHTML=`<p style="font-size:2.4rem;margin:0">♪</p><h2>Trial booked, ${esc(booking.student.split(' ')[0])}!</h2>
+  <p>Your free <strong>${p.name}</strong> trial with <strong>${t.name}</strong> is set for <strong>${nice}</strong>, weekly slot <strong>${selectedSlot}</strong> (${booking.mode}).</p>
+  <p class="muted">Booking reference <strong>${booking.id}</strong>. We will call ${esc(phone)} within one working day to confirm. Please arrive 10 minutes early; instruments are provided at the studio.</p>
+  <div class="row" style="justify-content:center"><a class="btn" href="dashboard.html">View in my dashboard</a><a class="btn ghost" href="practice.html">Visit the Practice Room</a></div>`;
+  toast('Free trial booked ♪');
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+</script></body></html>
